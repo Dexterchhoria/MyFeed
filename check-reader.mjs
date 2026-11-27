@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {initializeReader,clearReader} from './dist/reader.js';
+let callback,disconnected=false;
+globalThis.IntersectionObserver=class{constructor(cb,options){callback=cb;assert.equal(options.root,root);}observe(){}disconnect(){disconnected=true;}};
+globalThis.matchMedia=()=>({matches:true});
+const cards=Array.from({length:3},()=>({position:{textContent:''},querySelector(){return this.position;},style:{setProperty(){}},setAttribute(){},classList:{toggle(){},contains(){return false;}},scrollIntoView(options){this.scrolled=options;}}));
+const attributes=new Map(),classes=new Set();const root={children:cards,classList:{add:k=>classes.add(k),remove:k=>classes.delete(k)},setAttribute:(k,v)=>attributes.set(k,v),removeAttribute:k=>attributes.delete(k)};
+initializeReader(root);assert.equal(classes.has('print-reader'),true);assert.ok(cards[0].position.textContent.includes('1 / 3'));
+callback([{target:cards[1],intersectionRatio:.9}]);let prevented=false;root.onkeydown({target:root,key:'ArrowDown',preventDefault(){prevented=true;}});assert.equal(prevented,true);assert.equal(cards[2].scrolled.behavior,'instant');
+root.onkeydown({target:root,key:'Home',preventDefault(){}});assert.ok(cards[0].scrolled);
+cards[1].scrolled=null;root.onkeydown({target:{},key:'ArrowUp',preventDefault(){throw new Error('Nested control keys must remain usable');}});assert.equal(cards[1].scrolled,null);
+clearReader(root);assert.equal(disconnected,true);assert.equal(classes.has('print-reader'),false);assert.equal(root.onkeydown,null);
+console.log('Passed article reader position, keyboard navigation, nested controls and observer cleanup checks.');

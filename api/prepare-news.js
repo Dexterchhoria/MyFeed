@@ -1,0 +1,10 @@
+import {authorizeNewsWorker} from '../lib/news-worker-auth.js';
+import {prepareArticle} from '../lib/prepare-news.js';
+import feed from './feed.js';
+import {NEWS_REGIONS} from '../dist/ready-news.js';
+import {wordCount} from '../dist/brief-text.js';
+import {upscCandidates} from '../lib/news-ai.js';
+import {NEWSPAPERS,sourceIdentity} from '../dist/newspapers.js';
+export const maxDuration=300;
+export async function collectNews(region){let code=200,data;const response={setHeader(){},status(value){code=value;return this;},json(value){data=value;}};await feed({method:'GET',url:'/api/feed?type=newspapers&region='+region},response);if(code!==200)throw new Error('Publisher collection unavailable');const all=data.items||[];const candidates=[...new Map([...all.filter(item=>wordCount(item.sourceText||item.summary)>=90),...upscCandidates(all,300)].map(item=>[item.id,item])).values()].slice(0,400);return candidates.map(item=>({...item,publisherDomain:NEWSPAPERS[region].find(source=>source.name===item.source)?.domain||'',sourceText:String(item.sourceText||item.summary||'').slice(0,6000)}));}
+export default async function handler(req,res){res.setHeader('Cache-Control','no-store');if(req.method!=='POST')return res.status(405).json({error:'Method not allowed'});if(!await authorizeNewsWorker(req.headers.authorization))return res.status(401).json({error:'Trusted news workflow required'});const body=req.body||{};try{if(body.mode==='collect'&&NEWS_REGIONS.includes(body.region))return res.status(200).json({items:await collectNews(body.region)});const item=body.item;if(body.mode!=='prepare'||!item||typeof item.id!=='string'||item.id.length>2000||typeof item.title!=='string'||item.title.length>500||typeof item.source!=='string'||item.source.length>120||typeof item.url!=='string'||item.url.length>2000||!item.url.startsWith('https://')||typeof item.sourceText!=='string'||item.sourceText.length>14000)return res.status(400).json({error:'Invalid article'});const record=await prepareArticle(item,{existingBriefs:body.existingBriefs||{}});return res.status(200).json({record});}catch{return res.status(503).json({error:'News preparation temporarily unavailable'});}}

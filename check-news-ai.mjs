@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import {selectUPSC,validatedSelections,UPSC_TAGS,upscCandidates} from './lib/news-ai.js';
+import ask from './api/ask.js';
+const items=[{id:'policy',title:'Cabinet approves agriculture reform',source:'Paper A',summary:'New policy changes farm support.',publishedAt:'2026-11-22T08:00:00Z'},{id:'sport',title:'Cricket team wins match',source:'Paper B',summary:'Sports results.'}];
+assert.equal(validatedSelections(items,{selected:[{index:0,tags:['GS3','Prelims','fake'],reason:'Agriculture policy and farm support.'},{index:0,tags:['GS2'],reason:'Duplicate'},{index:10,tags:['GS1'],reason:'Invalid'},{index:1,tags:['fake'],reason:'Invalid'}]}).length,1);
+assert.deepEqual(validatedSelections(items,{selected:[{index:0,tags:['GS3','Prelims','fake'],reason:'Agriculture policy.'}]})[0].upsc.tags,['GS3','Prelims']);
+assert.deepEqual(validatedSelections(items,{selected:[]}),[]);
+const envNames=['LLM_PROVIDER','LLM_API_KEY','LLM_MODEL','LLM_BASE_URL'];const oldEnv=Object.fromEntries(envNames.map(k=>[k,process.env[k]])),oldFetch=globalThis.fetch;
+const res=()=>({setHeader(){},status(code){this.code=code;return this;},json(body){this.body=body;}});
+try{Object.assign(process.env,{LLM_PROVIDER:'openai-compatible',LLM_API_KEY:'test',LLM_MODEL:'test',LLM_BASE_URL:'https://example.invalid'});let calls=0;
+ globalThis.fetch=async(url,options)=>{calls++;const body=JSON.parse(options.body);assert.ok(body.messages[0].content.includes('GS2'));return {ok:true,json:async()=>({choices:[{message:{content:JSON.stringify({selected:[{index:0,tags:['GS3','Prelims'],reason:'Agriculture policy and food security.'}]})}}]})};};
+ const selected=await selectUPSC(items);assert.equal(selected.length,1);assert.equal(selected[0].id,'policy');assert.deepEqual(selected[0].upsc.tags,['GS3','Prelims']);await selectUPSC(items);assert.equal(calls,1);
+ globalThis.fetch=async(url,options)=>{const body=JSON.parse(options.body);assert.ok(body.messages.at(-1).content.includes('Why'));assert.ok(body.messages[0].content.includes('Ground article-specific'));return {ok:true,json:async()=>({choices:[{message:{content:'The policy affects farm support.'}}]})};};
+ let response=res();await ask({method:'POST',headers:{host:'localhost'},body:{question:'Why does it matter?',title:items[0].title,text:items[0].summary,tags:['GS3']}},response);assert.equal(response.code,200);assert.ok(response.body.answer.includes('farm'));
+ response=res();await ask({method:'POST',headers:{host:'localhost',origin:'https://other.test'},body:{}},response);assert.equal(response.code,403);
+ response=res();await ask({method:'POST',headers:{host:'localhost'},body:{question:'',title:'Title',text:'Text'}},response);assert.equal(response.code,400);
+const large=Array.from({length:750},(_,i)=>({id:'expanded-'+i,title:'Public policy '+i,source:'Publisher '+Math.floor(i/30),summary:'Agriculture support policy and economic development.'}));
+ const candidates=upscCandidates(large);assert.equal(candidates.length,300);assert.equal(new Set(candidates.slice(0,25).map(i=>i.source)).size,25);
+ let running=0,max=0;globalThis.fetch=async()=>{running++;max=Math.max(max,running);await new Promise(resolve=>setTimeout(resolve,0));running--;return {ok:true,json:async()=>({choices:[{message:{content:JSON.stringify({selected:Array.from({length:20},(_,index)=>({index,tags:['GS3','Prelims'],reason:'Agricultural policy and inclusive economic growth.'}))})}}]})};};
+ const expanded=await selectUPSC(large);assert.equal(expanded.length,80);assert.ok(max<=2);assert.equal(new Set(expanded.map(i=>i.id)).size,80);
+}finally{globalThis.fetch=oldFetch;for(const k of envNames)if(oldEnv[k]===undefined)delete process.env[k];else process.env[k]=oldEnv[k];}
+console.log('Passed UPSC AI selection, allowed syllabus tags, duplicate/unknown ID rejection, caching, source-grounded article questions and origin/input checks.');

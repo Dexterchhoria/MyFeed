@@ -1,0 +1,3 @@
+export function normalizeSearch(value){return String(value||'').normalize('NFKD').replace(/([A-Za-z])[\u0300-\u036f]+/g,'$1').normalize('NFC').toLocaleLowerCase().replace(/[^\p{L}\p{N}\p{M}]+/gu,' ').trim();}
+export function searchMatches(query,...fields){const terms=normalizeSearch(query).split(' ').filter(Boolean);const text=normalizeSearch(fields.filter(Boolean).join(' '));return terms.every(term=>text.includes(term));}
+export function debounce(callback,delay=180){let timer;const call=(...args)=>{clearTimeout(timer);timer=setTimeout(()=>callback(...args),delay);};call.cancel=()=>clearTimeout(timer);call.flush=(...args)=>{clearTimeout(timer);callback(...args);};return call;}
