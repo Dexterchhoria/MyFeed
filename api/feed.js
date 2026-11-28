@@ -1,11 +1,13 @@
+export const maxDuration=120;
 import {editorialFeed} from '../dist/editorials.js';
 import {collectWithin} from '../lib/feed-preview.js';
 import {selectUPSC} from '../lib/news-ai.js';
 import {chronologicalNews} from '../dist/news-order.js';
 import {NEWSPAPERS,uniqueSources,uniqueArticles,indexedFeed,sourceIdentity} from '../dist/newspapers.js';
 import {publicFetch,limitedText} from '../lib/public-fetch.js';
+import {decodeEntities} from '../dist/text.js';
 function clean(s){
-  return (s || '')
+  return decodeEntities((s || '')
     .replace(/<!\[CDATA\[(.*?)\]\]>/gs, '$1')
 
     .replace(/&amp;/g, '&')
@@ -16,7 +18,7 @@ function clean(s){
     .replace(/<[^>]+>/g, ' ')
     .replace(/&nbsp;|&#160;/g, ' ')
     .replace(/\s+/g, ' ')
-    .trim();
+    .trim());
 }
 
 export function parseRSS(xml, defaultSource = ''){
@@ -93,7 +95,7 @@ async function fetchHN(){
           url: d.url || `https://news.ycombinator.com/item?id=${d.id}`,
           source: 'Hacker News',
           publishedAt: new Date((d.time || Date.now() / 1000) * 1000).toISOString(),
-          summary: `${d.score || 0} points by ${d.by || 'anonymous'} · ${d.descendants || 0} comments`,
+          summary: `${d.score || 0} points by ${d.by || 'anonymous'} / ${d.descendants || 0} comments`,
           commentsUrl: `https://news.ycombinator.com/item?id=${d.id}`,
           score: d.score || 0,
           author: d.by || ''
@@ -114,7 +116,7 @@ async function fetchFeed(url,name){
  const work=(async()=>{try{const response=await publicFetch(url);const xml=await limitedText(response);const items=parseRSS(xml,name).map(item=>({...item,source:name}));const result={items,error:items.length?null:`${name}: no articles available from this feed.`};if(items.length){if(feedResults.size>=150)feedResults.delete(feedResults.keys().next().value);feedResults.set(key,{savedAt:Date.now(),result});}else if(!prior){if(feedResults.size>=150)feedResults.delete(feedResults.keys().next().value);feedResults.set(key,{savedAt:Date.now(),result,empty:true});}return result;}catch{if(prior&&Date.now()-prior.savedAt<3600000)return {...prior.result,error:`${name}: showing cached articles while its feed is unavailable.`};return {items:[],error:`${name}: feed unavailable or invalid. Check the feed URL or try later.`};}})();feedPending.set(key,work);try{return await work;}finally{feedPending.delete(key);}
 }
 export default async function handler(req, res){
-  res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=600');
+  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
   if(req.method !== 'GET') return res.status(405).json({error: 'Method not allowed'});
 
   const url = new URL(req.url, 'http://localhost');
@@ -141,7 +143,7 @@ export default async function handler(req, res){
 
     if(type==='newspapers'&&region==='editorial')merged=editorialFeed(merged);
     const errors=results.map(r=>r.error).filter(Boolean);if(type==='newspapers'&&region==='upsc'){try{merged=chronologicalNews(await selectUPSC(merged));}catch{merged=[];errors.push('UPSC selection is being prepared. Please refresh shortly.');}}
-    return res.status(200).json({type,region,items:merged,errors,partial:remaining>0});
+    return res.status(200).json({type,region,items:merged.slice(0,preview?120:300).map(item=>({...item,sourceText:String(item.sourceText||'').slice(0,5000)})),errors,partial:remaining>0,fetchedAt:new Date().toISOString()});
   }catch{
     return res.status(502).json({error: 'Unable to fetch feed items.'});
   }

@@ -1,1 +1,47 @@
-{"buildCommand":"npm run build","outputDirectory":"build","functions":{"api/prepare-news.js":{"maxDuration":300}}}
+{
+  "buildCommand": "npm run build",
+  "outputDirectory": "build",
+  "functions": {
+    "api/prepare-news.js": {
+      "maxDuration": 300
+    },
+    "api/ready-news.js": {
+      "includeFiles": "dist/feeds/**"
+    }
+  },
+  "framework": null,
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/fonts/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    }
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "news-cache": false
+    }
+  }
+}

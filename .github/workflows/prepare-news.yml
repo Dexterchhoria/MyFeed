@@ -1,6 +1,8 @@
 name: Prepare public news
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
 permissions:
   contents: read
 concurrency:
@@ -23,4 +25,6 @@ jobs:
       - name: Prepare and publish ready feeds
         run: node scripts/refresh-news.mjs --publish
         env:
-          NEWS_PER_REGION: '8'
+          NEWS_PER_REGION: '4'
+          NEWS_MAX_RUN_MINUTES: '12'
+          NEWS_BASE_URL: 'https://myfeed-iota.vercel.app'

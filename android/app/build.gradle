@@ -1,0 +1,12 @@
+plugins { id 'com.android.application' }
+android { namespace 'com.myfeed.reader'; compileSdk 35; defaultConfig { applicationId 'com.myfeed.reader'; minSdk 26; targetSdk 35; versionCode 2; versionName '1.1' }; compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 } }
+
+tasks.register('syncWebAssets', Sync) {
+    from('../../build')
+    into('src/main/assets/www')
+    doLast {
+        def page = file('src/main/assets/www/index.html')
+        page.setText(page.getText('UTF-8').replace('<main id="grid"', '<aside style="position:fixed;bottom:32px;left:0;right:0;z-index:50;background:#34271c;padding:8px 16px;font:12px sans-serif">Offline copy. <a href="https://myfeed-iota.vercel.app/">Reconnect to live MyFeed</a></aside><main id="grid"'), 'UTF-8')
+    }
+}
+preBuild.dependsOn('syncWebAssets')

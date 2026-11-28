@@ -7,3 +7,11 @@ build/
 .cache/
 test-results/
 playwright-report/
+
+android/.gradle/
+android/**/build/
+android/local.properties
+*.apk
+android/app/src/main/assets/
+.vercel
+.env*

@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "npm run build && node server.mjs",
     "build": "node build.mjs",
-    "check": "node --check dist/app.js && node --check api/feed.js && node check-brief.mjs && node check-feed-performance.mjs && node check-news-ai.mjs && node check-news-coverage.mjs && node check-responsive-brief.mjs && node check-reader.mjs && node check-reader-ready.mjs",
+    "check": "node --check dist/app.js && node --check api/feed.js && node check-brief.mjs && node check-feed-performance.mjs && node check-news-ai.mjs && node check-news-coverage.mjs && node check-responsive-brief.mjs && node check-reader.mjs && node check-reader-ready.mjs && node check-feed-state.mjs",
     "test:browser": "npm run build && node check-browser.mjs"
   },
   "dependencies": {

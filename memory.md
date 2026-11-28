@@ -1,5 +1,9 @@
 # MyFeed memory
 
-Separate repository and app for print media only. Original SiddharthTube stays unchanged. Includes Newspapers, Hacker News and Substack; newspaper modes India/World/UPSC/Editorial, newest first. One-screen vertical reader, responsive briefs, Ask me, reactions, bookmarks, independent source/topic filters, debounced search and PWA install. Storage uses mf-prefixed keys to isolate this app. No YouTube/podcasts/video settings.
+Separate print-media app: Newspapers (India/World/UPSC/Editorial), Hacker News, Substack. Production: https://myfeed-iota.vercel.app/. Original SiddharthTube is unchanged. Google cloud profile sync is not enabled in MyFeed; preferences/bookmarks/reactions persist on the device.
 
-User approved reusing existing Gemini credentials as MyFeed Vercel server-side secrets. Credentials must never enter Git or browser assets. Cloud sign-in/profile storage needs independent configuration; currently device storage is used.
+2026-11-28 repair: static-only newspaper refresh and API-disabled preview were the cause of stale news. Live APIs now run independently of prepared snapshots, with initial cache paint, manual/foreground/reconnect refresh, stale-request cancellation, failure fallback, and truthful sync state. Server-side Gemini Production variables were uploaded under the user's existing approval; Ask me returned a real answer in a production smoke test. Credentials never belong in Git, frontend assets or APK.
+
+Reader CSS was consolidated; joined headline/brief layout, responsive fonts, compact region navigation, safe-area handling, dialogs, normalized search, mutually exclusive reactions, and bookmark removal were fixed. Short source stories retain original headlines/links when AI is unavailable. No invented filler is added. Independent section filters and custom named HTTPS RSS feeds are supported.
+
+The hourly background workflow now uses the real production URL and bootstraps a missing checkpoint from snapshots. Browser regressions cover six layouts and refresh/offline/search/actions/settings/bookmark flows. Android v1.1 (versionCode 2) opens the live site with bundled offline fallback; old preview preferences and bookmarks migrate when installed as an update. APKs are debug-signed sideload builds, not Play Store releases.

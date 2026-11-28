@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {normalizeItems,mergeItems,filterItems,viewKey,loadStored,saveStored} from './dist/feed-state.js';
+import {displayText} from './dist/text.js';
+const item={id:'1',url:'https://example.com/1',title:'India economy policy',source:'The Indian Express',summary:'A new report explains public spending.',publishedAt:'2026-11-28T10:00:00Z'};
+assert.deepEqual(normalizeItems(null),[]);assert.equal(normalizeItems([item,{...item,id:'duplicate'}]).length,1);assert.equal(normalizeItems([{...item,url:'javascript:alert(1)'}]).length,0);
+assert.equal(filterItems([item],{},'economy, policy').length,1);assert.equal(filterItems([item],{sources:['Indian Express']}).length,1);assert.equal(filterItems([item],{topics:['geography']}).length,0);
+const old={...item,summary:'Prepared explanation.',preparedBrief:{layout:'phone'}};assert.equal(mergeItems([item],[old],'phone')[0].summary,old.summary);assert.equal(mergeItems([item],[old],'tablet')[0].summary,item.summary);
+assert.notEqual(viewKey('newspapers','world','phone'),viewKey('newspapers','india','phone'));assert.notEqual(viewKey('substack','india','phone'),viewKey('hackernews','india','phone'));
+assert.equal(displayText('India&#8217;s economy &amp; policy'),'India\u2019s economy & policy');assert.equal(displayText('\u092d\u093e\u0930\u0924 \u65e5\u672c'),'\u092d\u093e\u0930\u0924 \u65e5\u672c');
+assert.equal(loadStored({getItem(){throw Error()}},'test',42),42);assert.equal(saveStored({setItem(){throw Error()}},'test',{}),false);
+console.log('Passed live/snapshot merging, duplicate rejection, normalized search, section isolation, Unicode text and storage failure regressions.');

@@ -1,0 +1,9 @@
+android/
+.cache/
+node_modules/
+build/
+.env*
+!.env.example
+check-*.mjs
+artifacts/
+server.mjs
