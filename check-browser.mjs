@@ -43,7 +43,14 @@ try{
   await page.getByRole('button',{name:'Open navigation menu'}).click();await page.getByRole('button',{name:'Manage sources & topics'}).click();assert.equal(await page.locator('#mobile-menu').evaluate(el=>el.open),false);await page.locator('#topic-names').fill('economy, policy');await page.getByRole('button',{name:'Save settings',exact:true}).click();
   await page.getByRole('button',{name:'Open navigation menu'}).click();await page.getByRole('button',{name:'Hacker News',exact:true}).click();await page.locator('.article-source-tag').filter({hasText:'Hacker News'}).waitFor();assert.equal(await page.locator('.reader-screen-controls button[aria-pressed]').count(),0);
   await page.getByRole('button',{name:'Open navigation menu'}).click();await page.getByRole('button',{name:'Saved for later',exact:true}).click();await page.locator('.reader-active').waitFor();await page.locator('.reader-active').getByRole('button',{name:'Save for later',exact:true}).click();await page.waitForTimeout(100);assert.equal(await page.locator('.cinematic-card').count(),0);
-  await page.getByRole('button',{name:'Open navigation menu'}).click();await page.getByRole('button',{name:'Newspapers',exact:true}).click();await page.locator('.reader-active').waitFor();await page.reload();await page.locator('.reader-active').waitFor();assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('mf-preferences')).newspapers.topics.length),2);assert.deepEqual(errors,[]);
+  await page.getByRole('button',{name:'Open navigation menu'}).click();await page.getByRole('button',{name:'Newspapers',exact:true}).click();await page.locator('.reader-active').waitFor();await page.reload();await page.locator('.reader-active').waitFor();assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('mf-preferences')).newspapers.topics.length),2);assert.ok((await page.locator('script[type=module]').getAttribute('src')).includes('?v='));
+  if(name==='iPhone'){
+   await page.route('**/version.json',route=>route.fulfill({json:{version:'next-test-build'}}));await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+   await page.getByRole('button',{name:'Open navigation menu'}).click();await page.locator('#reload-app').filter({hasText:'Install latest app update'}).waitFor();
+   await Promise.all([page.waitForURL('**/?update=*'),page.locator('#reload-app').click()]);await page.locator('.reader-active').waitFor();
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('mf-preferences')).newspapers.topics.length),2,'Updating UI must preserve stored preferences');
+  }
+  assert.deepEqual(errors,[]);
   await page.screenshot({path:'.cache/review-'+name+'.png'});console.log(name+': top-aligned directional header, live refresh, offline fallback, search and saved settings passed');await context.close();
  }
 }finally{await browser.close();server.kill();}

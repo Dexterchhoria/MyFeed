@@ -3,6 +3,7 @@ import {deviceBriefLayout} from './brief-text.js';
 import {initializeInstall} from './install.js';
 import {filterItems,mergeItems,normalizeItems,viewKey,loadStored,saveStored} from './feed-state.js';
 import {debounce} from './search.js';
+import {initializeAppUpdates} from './app-update.js';
 const $=selector=>document.querySelector(selector),grid=$('#grid');
 const read=(key,fallback)=>loadStored(localStorage,key,fallback);
 const write=(key,value)=>{if(!saveStored(localStorage,key,value))announce('Device storage is full. Your latest changes could not be saved.','error');};
@@ -77,4 +78,4 @@ $('#search').oninput=event=>search(event.target.value);$('#search-dialog').addEv
 $('#refresh').onclick=()=>{closeDialogs();load({quiet:true,showLatest:true});};$('#quick-refresh').onclick=()=>load({quiet:true,showLatest:true});
 grid.addEventListener('news-layout-changed',()=>load({quiet:true}));window.addEventListener('online',()=>load({quiet:true}));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastActivation>5*60000)load({quiet:true});});setInterval(()=>{if(!document.hidden&&!loading&&section!=='saved')load({quiet:true});},5*60000);
-initializeInstall();load();
+initializeInstall();initializeAppUpdates();load();

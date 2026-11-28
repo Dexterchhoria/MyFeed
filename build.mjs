@@ -1,6 +1,13 @@
-import {cp,mkdir} from 'node:fs/promises';
+import {cp,mkdir,readFile,writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
 import {build} from 'esbuild';
 await mkdir('build',{recursive:true});
 await cp('dist','build',{recursive:true});
 await build({entryPoints:['dist/app.js'],bundle:true,format:'esm',outfile:'build/app.js',minify:true,target:['es2022']});
+const script=await readFile('build/app.js','utf8'),css=await readFile('build/style.css','utf8');
+const template=await readFile('dist/index.html','utf8');
+const version=createHash('sha256').update(script).update(css).update(template).digest('hex').slice(0,12);
+const html=template.replace('/app.js','/app.js?v='+version).replace('/style.css','/style.css?v='+version).replace('<title>','<meta name="myfeed-build" content="'+version+'"><title>');
+await writeFile('build/index.html',html);
+await writeFile('build/version.json',JSON.stringify({version}));
 console.log('Built MyFeed print-media reader.');

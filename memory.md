@@ -9,3 +9,5 @@ Reader CSS was consolidated; joined headline/brief layout, responsive fonts, com
 The hourly background workflow now uses the real production URL and bootstraps a missing checkpoint from snapshots. Browser regressions cover six layouts and refresh/offline/search/actions/settings/bookmark flows. Android v1.1 (versionCode 2) opens the live site with bundled offline fallback; old preview preferences and bookmarks migrate when installed as an update. APKs are debug-signed sideload builds, not Play Store releases.
 
 Reader header update: navigation starts at top:0 with safe-area padding. Scroll-down hides it; scroll-up reveals it, including nested article scrolling and touch intent. Hidden navigation is inert; listeners are removed when reader views change. Six-layout browser checks cover top alignment and direction changes.
+
+Android v1.2/versionCode 3: APK bundles directional header. Web builds fingerprint JS/CSS and expose version.json. Menu includes Update app; foreground checks notify of new builds. Native launches use a fresh URL and resume checks reload an outdated build without clearing device storage.

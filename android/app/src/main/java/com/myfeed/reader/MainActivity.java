@@ -35,7 +35,7 @@ public class MainActivity extends Activity {
     String host=Uri.parse(url).getHost();
     if(collectingLegacy&&ASSET_HOST.equals(host)){
      collectingLegacy=false;
-     web.evaluateJavascript(exportState,result->{try{String raw=new JSONArray("["+result+"]").getString(0);new JSONObject(raw);prefs.edit().putString("legacyState",raw).apply();}catch(Exception ignored){}prefs.edit().putBoolean("legacyCollected",true).apply();web.loadUrl(APP_URL);});return;
+     web.evaluateJavascript(exportState,result->{try{String raw=new JSONArray("["+result+"]").getString(0);new JSONObject(raw);prefs.edit().putString("legacyState",raw).apply();}catch(Exception ignored){}prefs.edit().putBoolean("legacyCollected",true).apply();loadLatestApp();});return;
     }
     if(ASSET_HOST.equals(host)&&prefs.contains("latestState")){String raw=prefs.getString("latestState","{}");web.evaluateJavascript("(()=>{const o="+raw+";let changed=false;for(const k of ['mf-section','mf-region','mf-preferences','mf-saved','mf-votes']){if(typeof o[k]==='string'&&localStorage.getItem(k)!==o[k]){localStorage.setItem(k,o[k]);changed=true}}return changed})()",result->{if("true".equals(result))web.reload();});}
     if(APP_HOST.equals(host)){
@@ -57,8 +57,10 @@ public class MainActivity extends Activity {
     try{String mime=path.endsWith(".js")?"text/javascript":path.endsWith(".css")?"text/css":path.endsWith(".json")?"application/json":path.endsWith(".woff2")?"font/woff2":path.endsWith(".png")?"image/png":"text/html";return new WebResourceResponse(mime,"UTF-8",getAssets().open("www"+path));}catch(Exception error){return response(404,"Not Found","text/plain","Not found");}
    }
   });
-  if(!prefs.getBoolean("legacyCollected",false)){collectingLegacy=true;web.loadUrl("https://"+ASSET_HOST+"/");}else if(state==null||web.restoreState(state)==null)web.loadUrl(APP_URL);
+  if(!prefs.getBoolean("legacyCollected",false)){collectingLegacy=true;web.loadUrl("https://"+ASSET_HOST+"/");}else if(state==null||web.restoreState(state)==null)loadLatestApp();
  }
+ private void loadLatestApp(){web.loadUrl(APP_URL+"?android=1.2&launch="+System.currentTimeMillis());}
+ @Override protected void onResume(){super.onResume();if(web!=null&&web.getUrl()!=null&&APP_HOST.equals(Uri.parse(web.getUrl()).getHost()))web.evaluateJavascript("(()=>{try{fetch('/version.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{const m=document.querySelector('meta[name=myfeed-build]');if(v&&typeof v.version==='string'&&(!m||m.content!==v.version))location.replace('/?android=1.2&update='+Date.now())}).catch(()=>{})}catch(e){}})()",null);}
  private void openOffline(){web.post(()->web.loadUrl("https://"+ASSET_HOST+"/"));}
  private WebResourceResponse response(int code,String reason,String mime,String text){return new WebResourceResponse(mime,"UTF-8",code,reason,java.util.Collections.singletonMap("Cache-Control","no-store"),new ByteArrayInputStream(text.getBytes(java.nio.charset.StandardCharsets.UTF_8)));}
  @Override protected void onPause(){if(web!=null&&web.getUrl()!=null&&APP_HOST.equals(Uri.parse(web.getUrl()).getHost()))web.evaluateJavascript(exportState,result->{try{String raw=new JSONArray("["+result+"]").getString(0);new JSONObject(raw);prefs.edit().putString("latestState",raw).apply();}catch(Exception ignored){}});super.onPause();}
