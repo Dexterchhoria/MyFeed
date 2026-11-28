@@ -14,10 +14,11 @@ try{
   const dimensions=options.viewport;const layout=deviceBriefLayout({width:dimensions.width,height:dimensions.height,coarse:!!options.hasTouch});
   const seed=JSON.parse(await readFile('dist/feeds/india-'+layout+'.json','utf8')).items[0];
   let cycle=0,offline=false,calls=0;
-  const story=(id,source='The Indian Express')=>({...seed,id,url:'https://example.com/'+id,title:'India economy policy update '+id,source,publishedAt:'2026-11-28T10:00:00.000Z'});
+  const freshTime=Math.max(Date.now(),Date.parse(seed.publishedAt)||0)+3600000;
+  const story=(id,source='The Indian Express')=>({...seed,id,url:'https://example.com/'+id,title:'India economy policy update '+id,source,publishedAt:new Date(freshTime).toISOString()});
   await page.route('**/api/**',async route=>{
    const url=new URL(route.request().url());
-   if(url.pathname==='/api/feed'){calls++;if(offline)return route.fulfill({status:503,json:{error:'Offline fixture'}});const type=url.searchParams.get('type');return route.fulfill({json:{items:type==='hackernews'?[story('hn','Hacker News')]:type==='substack'?[story('sub','Noahpinion')]:[story('latest-'+cycle),{...story('other','The Hindu'),publishedAt:'2026-11-28T09:00:00.000Z'}],errors:[],partial:false}});}
+   if(url.pathname==='/api/feed'){calls++;if(offline)return route.fulfill({status:503,json:{error:'Offline fixture'}});const type=url.searchParams.get('type');return route.fulfill({json:{items:type==='hackernews'?[story('hn','Hacker News')]:type==='substack'?[story('sub','Noahpinion')]:[story('latest-'+cycle),{...story('other','The Hindu'),publishedAt:new Date(freshTime-3600000).toISOString()}],errors:[],partial:false}});}
    if(url.pathname==='/api/brief')return route.fulfill({json:{skip:true}});
    if(url.pathname==='/api/ask')return route.fulfill({json:{answer:'A source-grounded test answer.'}});
    return route.fulfill({status:404,json:{error:'Unknown route'}});
@@ -25,6 +26,14 @@ try{
   await page.goto(base+'/');await page.locator('.reader-active h3').filter({hasText:'latest-0'}).waitFor();await page.waitForTimeout(100);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,name+' document overflow');
   const bounds=await page.locator('.reader-screen-controls').evaluate(el=>({width:el.scrollWidth,client:el.clientWidth}));assert.ok(bounds.width<=bounds.client,name+' control overflow');
+  const top=await page.locator('.reader-screen-controls').boundingBox();assert.ok(Math.abs(top.y)<1,name+' header must start at viewport top');
+  await page.locator('#grid').evaluate(el=>{el.scrollTop=el.clientHeight;});await page.waitForFunction(()=>document.querySelector('.reader-screen-controls').classList.contains('reader-header-hidden'));await page.waitForTimeout(220);assert.ok((await page.locator('.reader-screen-controls').boundingBox()).y<0,name+' header hides while reading down');
+  await page.locator('#grid').evaluate(el=>{el.scrollTop=0;});await page.waitForFunction(()=>!document.querySelector('.reader-screen-controls').classList.contains('reader-header-hidden'));await page.waitForTimeout(220);assert.ok(Math.abs((await page.locator('.reader-screen-controls').boundingBox()).y)<1,name+' header returns when scrolling up');
+  const body=page.locator('.reader-active .reader-body');
+  if(await body.evaluate(el=>el.scrollHeight-el.clientHeight>45)){
+   await body.evaluate(el=>{el.scrollTop=35;});await page.waitForFunction(()=>document.querySelector('.reader-screen-controls').classList.contains('reader-header-hidden'));
+   await body.evaluate(el=>{el.scrollTop=5;});await page.waitForFunction(()=>!document.querySelector('.reader-screen-controls').classList.contains('reader-header-hidden'));await body.evaluate(el=>{el.scrollTop=0;});
+  }
   const active=page.locator('.reader-active');assert.ok(await active.locator('.article-summary').innerText());assert.equal(await active.locator('.reader-ask').textContent(),'Ask me');assert.ok(!(await active.locator('.reader-position').textContent()).includes('\u00c2'));assert.equal(await page.locator('.reader-screen-controls button[aria-label] svg').count(),2);assert.ok((await active.locator('.reader-actions').boundingBox()).y<dimensions.height);
   await active.getByRole('button',{name:'Like article',exact:true}).click();await active.getByRole('button',{name:'Dislike article',exact:true}).click();assert.equal(await active.getByRole('button',{name:'Like article',exact:true}).getAttribute('aria-pressed'),'false');assert.equal(await active.getByRole('button',{name:'Dislike article',exact:true}).getAttribute('aria-pressed'),'true');
   await active.getByRole('button',{name:'Save for later',exact:true}).click();assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('mf-saved')).length),1);
@@ -35,6 +44,6 @@ try{
   await page.getByRole('button',{name:'Open navigation menu'}).click();await page.getByRole('button',{name:'Hacker News',exact:true}).click();await page.locator('.article-source-tag').filter({hasText:'Hacker News'}).waitFor();assert.equal(await page.locator('.reader-screen-controls button[aria-pressed]').count(),0);
   await page.getByRole('button',{name:'Open navigation menu'}).click();await page.getByRole('button',{name:'Saved for later',exact:true}).click();await page.locator('.reader-active').waitFor();await page.locator('.reader-active').getByRole('button',{name:'Save for later',exact:true}).click();await page.waitForTimeout(100);assert.equal(await page.locator('.cinematic-card').count(),0);
   await page.getByRole('button',{name:'Open navigation menu'}).click();await page.getByRole('button',{name:'Newspapers',exact:true}).click();await page.locator('.reader-active').waitFor();await page.reload();await page.locator('.reader-active').waitFor();assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('mf-preferences')).newspapers.topics.length),2);assert.deepEqual(errors,[]);
-  await page.screenshot({path:'.cache/review-'+name+'.png'});console.log(name+': live refresh, offline fallback, text, search, actions, isolated settings and bookmarks passed');await context.close();
+  await page.screenshot({path:'.cache/review-'+name+'.png'});console.log(name+': top-aligned directional header, live refresh, offline fallback, search and saved settings passed');await context.close();
  }
 }finally{await browser.close();server.kill();}

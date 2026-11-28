@@ -46,7 +46,7 @@ async function load({quiet=false,showLatest=false}={}){
  const timeout=setTimeout(()=>controller?.signal===signal&&controller.abort(),100000);const cached=read('feed-'+key,null);lastSync=cached?.syncedAt||null;
  if(!quiet){items=normalizeItems(cached?.items);loading=true;render({preserve:false});}else loading=true;
  $('#refresh').disabled=true;announce(items.length?statusText(items.length)+' / Updating...':'Loading latest stories...');
- const keep=data=>{if(token!==generation)return;items=mergeItems(normalizeItems(data.items),items,currentLayout);write('feed-'+key,{items,syncedAt:lastSync});render({preserve:!showLatest&&(quiet||!!grid.children.length)});};
+ const keep=data=>{if(token!==generation)return;items=mergeItems(normalizeItems(data.items),items,currentLayout);write('feed-'+key,{items,syncedAt:lastSync});render({preserve:!showLatest&&quiet});};
  // Packaged snapshots are a first-paint fallback, never the refresh endpoint.
  const seed=currentSection==='newspapers'&&!normalizeItems(cached?.items).length?json('/feeds/'+key+'.json',signal).then(data=>{if(token===generation&&!lastSync)keep(data);}).catch(()=>{}):Promise.resolve();
  const params=new URLSearchParams({type:currentSection,region:currentRegion});if(preferences[currentSection]?.feeds?.length)params.set('sources',JSON.stringify(preferences[currentSection].feeds));

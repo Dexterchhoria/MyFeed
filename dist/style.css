@@ -12,3 +12,9 @@ body.reader-fullscreen{overflow:hidden}.print-reader{position:fixed;inset:0;disp
 @media(prefers-contrast:more){.article-summary{color:#fff}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 
 .reader-screen-controls button[aria-label]{display:grid;place-items:center;padding:0 10px}.reader-screen-controls button[aria-label] svg{width:19px;height:19px}
+
+/* Navigation touches the top safe edge and follows reading direction. */
+.reader-screen-controls{top:0;padding-top:calc(10px + env(safe-area-inset-top));transform:translateY(0);transition:transform .18s ease,opacity .18s ease;will-change:transform}
+.reader-screen-controls.reader-header-hidden{transform:translateY(-100%);opacity:0;pointer-events:none}
+@media(max-width:700px){.reader-screen-controls:has([aria-pressed]){padding-top:calc(8px + env(safe-area-inset-top))}}
+@media(prefers-reduced-motion:reduce){.reader-screen-controls{transition:none}}
