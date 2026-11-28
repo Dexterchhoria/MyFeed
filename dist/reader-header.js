@@ -1,7 +1,7 @@
 // Track both the full-page feed and scrollable article text. Small finger
 // movements and rubber-band overscroll must not make navigation flicker.
 export function attachReaderHeader(root,header){
- let hidden=false,direction=0,distance=0,touchY=null;
+ let hidden=false,direction=0,distance=0,touchY=null,touchX=null;
  const positions=new WeakMap();
  function showHide(value){
   if(hidden===value)return;
@@ -25,11 +25,11 @@ export function attachReaderHeader(root,header){
   if(target===root&&top<=1){direction=0;distance=0;showHide(false);return;}
   move(top-previous);
  }
- function touchStart(event){touchY=event.touches[0]?.clientY??null;}
+ function touchStart(event){touchY=event.touches[0]?.clientY??null;touchX=event.touches[0]?.clientX??null;}
  function touchMove(event){
   const y=event.touches[0]?.clientY;
   if(y===undefined||touchY===null)return;
-  move(touchY-y);touchY=y;
+  const x=event.touches[0]?.clientX;if(touchX!==null&&x!==undefined&&Math.abs(x-touchX)>Math.abs(touchY-y)*1.4){touchX=x;touchY=y;return;}move(touchY-y);touchY=y;touchX=x;
  }
  const reset=()=>{touchY=null;};
  const focus=()=>showHide(false);

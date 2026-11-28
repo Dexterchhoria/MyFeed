@@ -26,6 +26,13 @@ try{
   await page.goto(base+'/');await page.locator('.reader-active h3').filter({hasText:'latest-0'}).waitFor();await page.waitForTimeout(100);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,name+' document overflow');
   const bounds=await page.locator('.reader-screen-controls').evaluate(el=>({width:el.scrollWidth,client:el.clientWidth}));assert.ok(bounds.width<=bounds.client,name+' control overflow');
+  if(options.hasTouch){
+   const swipe=async(dx,dy=0)=>page.locator('.reader-active .article-summary').evaluate((el,{dx,dy})=>{const point=(x,y)=>({identifier:1,target:el,clientX:x,clientY:y});const dispatch=(name,touches,changedTouches)=>{const event=new Event(name,{bubbles:true,cancelable:true});Object.defineProperty(event,'touches',{value:touches});Object.defineProperty(event,'changedTouches',{value:changedTouches});el.dispatchEvent(event);};dispatch('touchstart',[point(130,240)],[point(130,240)]);dispatch('touchmove',[point(130+dx,240+dy)],[point(130+dx,240+dy)]);dispatch('touchend',[],[point(130+dx,240+dy)]);},{dx,dy});
+   for(const feed of ['World','UPSC','Editorial','India']){await swipe(100);await page.locator('.reader-screen-controls button[aria-pressed=true]').filter({hasText:feed}).waitFor();await page.locator('.reader-active').waitFor();}
+   await swipe(-100);await page.locator('.reader-screen-controls button[aria-pressed=true]').filter({hasText:'Editorial'}).waitFor();await page.locator('.reader-active').waitFor();
+   await swipe(100);await page.locator('.reader-screen-controls button[aria-pressed=true]').filter({hasText:'India'}).waitFor();await page.locator('.reader-active').waitFor();
+   await swipe(15,110);assert.equal(await page.locator('.reader-screen-controls button[aria-pressed=true]').textContent(),'India','Vertical reading swipes must not switch feed');
+  }
   const top=await page.locator('.reader-screen-controls').boundingBox();assert.ok(Math.abs(top.y)<1,name+' header must start at viewport top');
   await page.locator('#grid').evaluate(el=>{el.scrollTop=el.clientHeight;});await page.waitForFunction(()=>document.querySelector('.reader-screen-controls').classList.contains('reader-header-hidden'));await page.waitForTimeout(220);assert.ok((await page.locator('.reader-screen-controls').boundingBox()).y<0,name+' header hides while reading down');
   await page.locator('#grid').evaluate(el=>{el.scrollTop=0;});await page.waitForFunction(()=>!document.querySelector('.reader-screen-controls').classList.contains('reader-header-hidden'));await page.waitForTimeout(220);assert.ok(Math.abs((await page.locator('.reader-screen-controls').boundingBox()).y)<1,name+' header returns when scrolling up');

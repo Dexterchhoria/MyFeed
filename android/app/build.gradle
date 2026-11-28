@@ -1,5 +1,49 @@
+import groovy.json.JsonSlurper
 plugins { id 'com.android.application' }
-android { namespace 'com.myfeed.reader'; compileSdk 35; defaultConfig { applicationId 'com.myfeed.reader'; minSdk 26; targetSdk 35; versionCode 3; versionName '1.2' }; compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 } }
+
+def uploadSettingsFile = rootProject.file('../.private/play-signing.json')
+def uploadSettings = uploadSettingsFile.exists() ? new JsonSlurper().parse(uploadSettingsFile) : null
+
+android {
+    namespace 'com.myfeed.reader'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.myfeed.reader'
+        minSdk 26
+        targetSdk 36
+        versionCode 4
+        versionName '1.3'
+    }
+    signingConfigs {
+        if (uploadSettings != null) {
+            upload {
+                storeFile rootProject.file(uploadSettings.storeFile)
+                storePassword uploadSettings.storePassword
+                keyAlias uploadSettings.keyAlias
+                keyPassword uploadSettings.keyPassword
+                storeType 'PKCS12'
+            }
+        }
+    }
+    buildTypes {
+        release {
+            debuggable false
+            minifyEnabled false
+            if (uploadSettings != null) signingConfig signingConfigs.upload
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+tasks.register('requireUploadSigning') {
+    doLast {
+        if (uploadSettings == null) throw new GradleException('Create the private Play upload signing configuration before building a release.')
+    }
+}
+tasks.matching { it.name == 'preReleaseBuild' }.configureEach { dependsOn('requireUploadSigning') }
 
 tasks.register('syncWebAssets', Sync) {
     from('../../build')

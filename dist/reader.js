@@ -1,3 +1,4 @@
+import {attachRegionSwipe} from './reader-swipe.js';
 import {attachReaderHeader} from './reader-header.js';
 import {preparedText} from './ready-news.js';
 import {persistentCache,fingerprint,taskPool} from './feed-performance.js';
@@ -5,11 +6,11 @@ import {openArticleQuestion} from './article-ask.js';
 import {fallbackSummary,meaningfulSummary,deviceBriefLayout,validBrief,summaryLimit} from './brief-text.js';
 const briefCache=new Map(),savedBriefs=persistentCache('briefs-v5',{ttl:48*3600000,maxEntries:80}),briefRequests=taskPool(2);
 function briefKey(item,layout){return fingerprint(JSON.stringify([layout,item.id,item.title,item.publishedAt,String(item.sourceText||item.summary||'').slice(0,180)]));}
-let observer=null,readerControls=null,detachHeader=null;
+let observer=null,readerControls=null,detachHeader=null,detachSwipe=null;
 function currentBriefLayout(){return deviceBriefLayout({width:window.innerWidth,height:window.innerHeight,coarse:matchMedia('(pointer: coarse)').matches});}
 function applyBriefLayout(root){const layout=currentBriefLayout();root.dataset.briefLayout=layout;return layout;}
 
-export function clearReader(root){detachHeader?.();detachHeader=null;observer?.disconnect();observer=null;root.classList.remove('print-reader');root.removeAttribute('aria-roledescription');root.removeAttribute('aria-label');root.removeAttribute('tabindex');root.removeAttribute('aria-busy');root.removeAttribute('data-empty-message');root.onkeydown=null;if(typeof document!=='undefined'){document.body.classList.remove('reader-fullscreen');readerControls?.remove();readerControls=null;}}
+export function clearReader(root){detachSwipe?.();detachSwipe=null;detachHeader?.();detachHeader=null;observer?.disconnect();observer=null;root.classList.remove('print-reader');root.removeAttribute('aria-roledescription');root.removeAttribute('aria-label');root.removeAttribute('tabindex');root.removeAttribute('aria-busy');root.removeAttribute('data-empty-message');root.onkeydown=null;if(typeof document!=='undefined'){document.body.classList.remove('reader-fullscreen');readerControls?.remove();readerControls=null;}}
 export function readingCard(item,createCard){
  const card=createCard(item);card.readerItem=item;card.classList.add('cinematic-card');card.dataset.itemId=String(item.id);
  const source=card.querySelector('.article-source-tag'),summaryButton=card.querySelector('.summarize-btn'),icons=card.querySelector('.card-icon-actions'),title=card.querySelector('h3'),excerpt=card.querySelector('.article-summary'),summary=card.querySelector('.card-summary'),footer=card.querySelector('.article-footer');
@@ -23,6 +24,7 @@ export function readingCard(item,createCard){
  return card;
 }
 export function initializeReader(root,options={}){
+ detachSwipe?.();detachSwipe=null;if(root.addEventListener&&options.region&&options.onRegion)detachSwipe=attachRegionSwipe(root,options.region,options.onRegion);
  detachHeader?.();detachHeader=null;observer?.disconnect();
  if(typeof document!=='undefined'){
  applyBriefLayout(root);document.fonts?.ready.then(()=>{for(const card of root.querySelectorAll('.reader-active'))fitPhoneBrief(card);});document.body.classList.add('reader-fullscreen');readerControls?.remove();readerControls=document.createElement('nav');readerControls.className='reader-screen-controls';readerControls.setAttribute('aria-label','News reader controls');
