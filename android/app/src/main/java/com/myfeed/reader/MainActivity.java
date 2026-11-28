@@ -19,7 +19,7 @@ public class MainActivity extends Activity {
  private boolean collectingLegacy=false;
  private final String exportState="(()=>{const o={};for(const k of ['mf-section','mf-region','mf-preferences','mf-saved','mf-votes']){try{const v=localStorage.getItem(k);if(v!==null)o[k]=v;}catch(e){}}return JSON.stringify(o)})()";
  @Override public void onCreate(Bundle state){
-  super.onCreate(state);prefs=getSharedPreferences("myfeed",MODE_PRIVATE);
+  super.onCreate(state);if(android.os.Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,()->handleBack());prefs=getSharedPreferences("myfeed",MODE_PRIVATE);
   getWindow().setStatusBarColor(0xff101113);getWindow().setNavigationBarColor(0xff101113);
   FrameLayout frame=new FrameLayout(this);web=new WebView(this);frame.addView(web,new FrameLayout.LayoutParams(-1,-1));setContentView(frame);web.setBackgroundColor(0xff101113);
   frame.setOnApplyWindowInsetsListener((view,insets)->{view.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());return insets;});
@@ -65,6 +65,7 @@ public class MainActivity extends Activity {
  private WebResourceResponse response(int code,String reason,String mime,String text){return new WebResourceResponse(mime,"UTF-8",code,reason,java.util.Collections.singletonMap("Cache-Control","no-store"),new ByteArrayInputStream(text.getBytes(java.nio.charset.StandardCharsets.UTF_8)));}
  @Override protected void onPause(){if(web!=null&&web.getUrl()!=null&&APP_HOST.equals(Uri.parse(web.getUrl()).getHost()))web.evaluateJavascript(exportState,result->{try{String raw=new JSONArray("["+result+"]").getString(0);new JSONObject(raw);prefs.edit().putString("latestState",raw).apply();}catch(Exception ignored){}});super.onPause();}
  @Override protected void onSaveInstanceState(Bundle state){super.onSaveInstanceState(state);web.saveState(state);}
- @Override public void onBackPressed(){web.evaluateJavascript("(()=>{const d=document.querySelector('dialog[open]');if(d){d.close();return true}return false})()",closed->{if(!"true".equals(closed)){if(web.canGoBack())web.goBack();else finish();}});}
+ @Override public void onBackPressed(){handleBack();}
+ private void handleBack(){web.evaluateJavascript("(()=>{const d=document.querySelector('dialog[open]');if(d){d.close();return true}return false})()",closed->{if(!"true".equals(closed)){if(web.canGoBack())web.goBack();else finish();}});}
  @Override protected void onDestroy(){web.destroy();super.onDestroy();}
 }
